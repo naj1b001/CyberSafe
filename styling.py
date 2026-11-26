@@ -1,28 +1,20 @@
 import os
 import sys
-import styling
-import questions
-def styling() -> None:
-    setup_terminal()
-    total = len(questions.QUESTIONS)
-    player_name = welcome(total)
 
-    score = 0
-    breakdown: dict[str, list[int]] = {}   # difficulty -> [correct, asked]
 
-    for number, question in enumerate(questions.QUESTIONS, start=1):
-        correct = questions.ask_question(question, number, total, score, player_name)
+# --------------------------------------------------
+# SETTINGS
+# --------------------------------------------------
 
-        stats = breakdown.setdefault(question.difficulty, [0, 0])
-        stats[1] += 1
-        if correct:
-            stats[0] += 1
-            score += 1
+WIDTH = 60
 
-    show_results(player_name, score, total, breakdown)
-    print(paint("  Thank you for playing!\n", C.CYAN))
+
+# --------------------------------------------------
+# COLOURS AND STYLING
+# --------------------------------------------------
+
 class C:
-    """ANSI escape codes. Printing one changes the style of all text after it."""
+    """ANSI escape codes for terminal styling."""
 
     RESET = "\033[0m"
     BOLD = "\033[1m"
@@ -37,7 +29,7 @@ class C:
     CYAN = "\033[96m"
     GREY = "\033[90m"
 
-    # Background colours (256-colour palette)
+    # Background colours
     BG_NAVY = "\033[48;5;17m"
     BG_TEAL = "\033[48;5;30m"
     BG_GREEN = "\033[48;5;34m"
@@ -45,10 +37,11 @@ class C:
     BG_RED = "\033[48;5;160m"
 
 
-# Colours are switched off when output is not a real terminal
-# (for example when redirected to a file) or when NO_COLOR is set.
+# Enable colours when supported by the terminal
 COLOUR_ENABLED = sys.stdout.isatty() and "NO_COLOR" not in os.environ
 
+
+# Background colours for each difficulty
 DIFFICULTY_BG = {
     "Easy": C.BG_GREEN,
     "Medium": C.BG_YELLOW,
@@ -56,17 +49,25 @@ DIFFICULTY_BG = {
 }
 
 
+# --------------------------------------------------
+# TERMINAL FUNCTIONS
+# --------------------------------------------------
+
 def paint(text: str, *styles: str) -> str:
-    """Wrap text in colour codes, then reset so the style doesn't leak."""
+    """Apply colour and styling to text."""
+
     if not COLOUR_ENABLED:
         return text
+
     return "".join(styles) + text + C.RESET
 
 
 def setup_terminal() -> None:
-    """Prepare the terminal: enable colours on Windows and use UTF-8."""
+    """Prepare the terminal for colours and UTF-8."""
+
     if os.name == "nt":
-        os.system("")  # switches on ANSI support in the Windows console
+        os.system("")
+
     try:
         sys.stdout.reconfigure(encoding="utf-8")
     except (AttributeError, OSError):
@@ -74,23 +75,48 @@ def setup_terminal() -> None:
 
 
 def clear_screen() -> None:
+    """Clear the terminal screen."""
+
     if COLOUR_ENABLED:
         print("\033[2J\033[H", end="")
 
 
-def welcome(total: int) -> str:
-    """Introduce the quiz and return the player's name."""
-    print(paint("\n  Welcome to CyberSafe!", C.BOLD, C.CYAN))
-    print(paint(f"  There are {total} questions.\n", C.GREY))
-    player_name = input("  What is your name? ").strip()
-    return player_name or "Player"
+# --------------------------------------------------
+# DISPLAY FUNCTIONS
+# --------------------------------------------------
+
+def banner(title: str, subtitle: str = "") -> None:
+    """Display a coloured header."""
+
+    filler = " " if COLOUR_ENABLED else "="
+
+    print(paint(filler * WIDTH, C.BG_NAVY))
+    print(paint(title.center(WIDTH), C.BG_NAVY, C.BOLD, C.WHITE))
+
+    if subtitle:
+        print(paint(subtitle.center(WIDTH), C.BG_NAVY, C.CYAN))
+
+    print(paint(filler * WIDTH, C.BG_NAVY))
 
 
-def show_results(
-    player_name: str, score: int, total: int, breakdown: dict[str, list[int]]
-) -> None:
-    """Display the player's final score and results by difficulty."""
-    print(paint(f"\n  Results for {player_name}", C.BOLD, C.CYAN))
-    print(paint(f"  Final score: {score}/{total}", C.BOLD))
-    for difficulty, (correct, asked) in breakdown.items():
-        print(f"  {difficulty}: {correct}/{asked} correct")
+def progress_bar(current: int, total: int, width: int = 24) -> str:
+    """Create a visual progress bar."""
+
+    filled = int(width * current / total)
+
+    return (
+        paint("█" * filled, C.GREEN)
+        + paint("░" * (width - filled), C.GREY)
+    )
+
+
+def badge(text: str, *styles: str) -> str:
+    """Display a coloured label."""
+
+    return paint(f" {text} ", *styles)
+
+
+def divider() -> str:
+    """Create a horizontal separator."""
+
+    return paint("─" * WIDTH, C.GREY)
