@@ -1,12 +1,23 @@
+# I use a dataclass to give every question the same structure.
 from dataclasses import dataclass
+
+
+# frozen=True prevents me from changing a question's fields after creating it.
 @dataclass(frozen=True)
 class Question:
+    # This stores the difficulty level as text.
     difficulty: str
+    # This is the question shown to the player.
     text: str
+    # I use a tuple to keep the original answer options unchanged.
     options: tuple[str, ...]
-    answer: str          # the correct option text (not the letter)
+    # I store the correct answer as text because the letters change when shuffled.
+    answer: str
+    # This is the explanation shown after the player answers.
     explanation: str
 
+# I keep all questions in a list so main.py can go through them with a loop.
+# Each question uses the same five fields in the order shown above.
 QUESTIONS = [
     # ---------------------------- EASY ----------------------------
     Question(
