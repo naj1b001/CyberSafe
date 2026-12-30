@@ -1,0 +1,35 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate quiz questions
+        run: |
+          python - <<'PY'
+          import main
+          from questions import QUESTIONS
+
+          assert QUESTIONS, "No quiz questions"
+          for question in QUESTIONS:
+              assert len(question.options) == len(main.LETTERS), question.text
+              assert len(set(question.options)) == len(question.options), question.text
+              assert question.answer in question.options, question.text
+          print(f"Validated {len(QUESTIONS)} questions")
+          PY
+      - run: python -m unittest discover -v
